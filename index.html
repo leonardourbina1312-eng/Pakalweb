@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Mi bebé Elian - Seguimiento con voz</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Roboto', 'Segoe UI', system-ui, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdef5 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .app-container {
+            max-width: 1400px;
+            width: 100%;
+            background-color: #ffffffdd;
+            backdrop-filter: blur(2px);
+            border-radius: 32px;
+            box-shadow: 0 20px 35px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: #0d47a1;
+            padding: 1rem 2rem;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+            border-bottom: 4px solid #ffb74d;
+            position: relative;
+            overflow: hidden;
+        }
+        .header::before {
+            content: "🦁 🐆";
+            font-size: 80px;
+            position: absolute;
+            right: 10px;
+            bottom: -20px;
+            opacity: 0.15;
+            pointer-events: none;
+        }
+        .logo h1 { font-size: 1.8rem; }
+        .profile-badge { background: #ffb74d; padding: 8px 16px; border-radius: 40px; font-weight: bold; color: #0d47a1; }
+
+        .nav-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            background: #fff;
+            border-bottom: 1px solid #ccc;
+            padding: 0 1rem;
+            gap: 0.5rem;
+        }
+        .tab-btn {
+            background: transparent;
+            border: none;
+            padding: 12px 20px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            color: #0d47a1;
+            border-radius: 30px 30px 0 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .tab-btn:hover { background: #e1f5fe; }
+        .tab-btn.active { background: #0d47a1; color: white; }
+
+        .main-content { padding: 20px; background: #fef9f0; min-height: 500px; }
+        .section { display: none; animation: fade 0.3s ease; }
+        .section.active-section { display: block; }
+        @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+        .card {
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            padding: 20px;
+            margin-bottom: 25px;
+            border-left: 8px solid #ffb74d;
+        }
+        .card h3 { color: #0d47a1; margin-bottom: 15px; display: flex; align-items: center; gap: 10px; }
+        .form-group { margin-bottom: 15px; }
+        label { font-weight: 500; display: block; margin-bottom: 5px; color: #0d47a1; }
+        input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #ccc; border-radius: 20px; }
+        button {
+            background: #0d47a1;
+            color: white;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 30px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+            margin-right: 8px;
+        }
+        button:hover { background: #ffb74d; color: #0d47a1; }
+        .btn-danger { background: #d32f2f; }
+        .record-item {
+            background: #f9fbe7;
+            border-radius: 16px;
+            padding: 12px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            border: 1px solid #ffe0b2;
+        }
+        .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 15px; margin-top: 20px; }
+        .gallery-card { background: white; border-radius: 20px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .gallery-card img { width: 100%; height: 160px; object-fit: cover; }
+
+        /* Botón flotante de micrófono */
+        .mic-fab {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background-color: #d32f2f;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            cursor: pointer;
+            transition: 0.2s;
+            z-index: 1000;
+            font-size: 28px;
+            border: none;
+            color: white;
+        }
+        .mic-fab.recording { background-color: #ff5722; animation: pulse 1s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+        .mic-fab:hover { transform: scale(1.05); }
+
+        .voice-note-item {
+            background: #e3f2fd;
+            margin-bottom: 12px;
+            padding: 12px;
+            border-radius: 16px;
+        }
+        audio { width: 100%; margin-top: 8px; }
+        @media (max-width: 700px) { .tab-btn { padding: 8px 12px; font-size: 0.8rem; } }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div class="header">
+        <div class="logo"><h1>🐆 Elian · Mi pequeño jaguar 🦁</h1><p>Registro con comandos de voz</p></div>
+        <div class="profile-badge"><span>🎂 Edad: <span id="babyAge">-- meses</span></span></div>
+    </div>
+
+    <div class="nav-tabs">
+        <button class="tab-btn active" data-tab="dashboard">📊 Inicio</button>
+        <button class="tab-btn" data-tab="feedings">🍼 Tomas</button>
+        <button class="tab-btn" data-tab="diapers">🧷 Pañal</button>
+        <button class="tab-btn" data-tab="sleep">😴 Sueño</button>
+        <button class="tab-btn" data-tab="health">🩺 Salud</button>
+        <button class="tab-btn" data-tab="meds">💊 Medicamentos</button>
+        <button class="tab-btn" data-tab="appointments">📅 Citas</button>
+        <button class="tab-btn" data-tab="gallery">🖼️ Galería</button>
+        <button class="tab-btn" data-tab="voice">🎙️ Voces</button>
+        <button class="tab-btn" data-tab="data">📁 Datos & CSV</button>
+    </div>
+
+    <div class="main-content">
+        <!-- DASHBOARD (igual que antes) -->
+        <div id="dashboard" class="section active-section"><div class="card"><h3>🦁 Bienvenido, Elian</h3><div id="dashboard-summary"></div></div><div class="card"><h3>📋 Actividades recientes</h3><div id="recent-activities"></div></div></div>
+
+        <!-- Alimentación -->
+        <div id="feedings" class="section"><div class="card"><h3>🍼 Registrar toma</h3><form id="feedingForm"><div class="form-group"><label>Fecha y hora</label><input type="datetime-local" id="feedingDateTime" required></div><div class="form-group"><label>Tipo</label><select id="feedingType"><option value="leche_materna">Leche materna</option><option value="formula">Fórmula</option><option value="mixta">Mixta</option></select></div><div class="form-group"><label>Cantidad</label><input type="text" id="feedingAmount" placeholder="Ej: 120 ml"></div><div class="form-group"><label>Notas</label><textarea id="feedingNotes" rows="2"></textarea></div><button type="submit">Guardar toma</button></form></div><div class="card"><h3>Historial</h3><div id="feedingsList"></div></div></div>
+
+        <!-- Pañal -->
+        <div id="diapers" class="section"><div class="card"><h3>🧷 Pañal</h3><form id="diaperForm"><div class="form-group"><label>Fecha y hora</label><input type="datetime-local" id="diaperDateTime" required></div><div class="form-group"><label>Tipo</label><select id="diaperType"><option value="pipi">Pipí</option><option value="popo">Popó</option><option value="ambos">Ambos</option></select></div><div class="form-group"><label>Observaciones</label><textarea id="diaperNotes"></textarea></div><button type="submit">Guardar</button></form></div><div class="card"><h3>Historial</h3><div id="diapersList"></div></div></div>
+
+        <!-- Sueño -->
+        <div id="sleep" class="section"><div class="card"><h3>😴 Sueño</h3><form id="sleepForm"><div class="form-group"><label>Inicio</label><input type="datetime-local" id="sleepStart" required></div><div class="form-group"><label>Fin</label><input type="datetime-local" id="sleepEnd" required></div><div class="form-group"><label>Notas</label><textarea id="sleepNotes"></textarea></div><button type="submit">Guardar</button></form></div><div class="card"><h3>Historial</h3><div id="sleepList"></div></div></div>
+
+        <!-- Salud -->
+        <div id="health" class="section"><div class="card"><h3>🌡️ Temperatura</h3><form id="tempForm"><div class="form-group"><label>Fecha y hora</label><input type="datetime-local" id="tempDateTime" required></div><div class="form-group"><label>Temperatura (°C)</label><input type="number" step="0.1" id="tempValue" required></div><div class="form-group"><label>Ubicación</label><select id="tempLocation"><option>Axilar</option><option>Rectal</option><option>Frontal</option></select></div><div class="form-group"><label>Notas</label><textarea id="tempNotes"></textarea></div><button type="submit">Guardar</button></form><div id="tempsList"></div></div><div class="card"><h3>⚖️ Peso</h3><form id="weightForm"><div class="form-group"><label>Fecha</label><input type="date" id="weightDate" required></div><div class="form-group"><label>Peso (kg)</label><input type="number" step="0.01" id="weightValue" required></div><div class="form-group"><label>Notas</label><textarea id="weightNotes"></textarea></div><button type="submit">Guardar peso</button></form><div id="weightsList"></div></div></div>
+
+        <!-- Medicamentos -->
+        <div id="meds" class="section"><div class="card"><h3>💊 Medicamento</h3><form id="medForm"><div class="form-group"><label>Nombre</label><input type="text" id="medName" required></div><div class="form-group"><label>Dosis</label><input type="text" id="medDose" required></div><div class="form-group"><label>Fecha y hora</label><input type="datetime-local" id="medDateTime" required></div><div class="form-group"><label>Duración (días)</label><input type="number" id="medDuration" value="1"></div><div class="form-group"><label>Administrado</label><input type="checkbox" id="medAdministered"> Sí</div><div class="form-group"><label>Notas</label><textarea id="medNotes"></textarea></div><button type="submit">Registrar</button></form><div id="medsList"></div></div></div>
+
+        <!-- Citas -->
+        <div id="appointments" class="section"><div class="card"><h3>📅 Cita médica</h3><form id="appointmentForm"><div class="form-group"><label>Fecha y hora</label><input type="datetime-local" id="appDateTime" required></div><div class="form-group"><label>Especialidad</label><input type="text" id="appSpecialty" required></div><div class="form-group"><label>Médico</label><input type="text" id="appDoctor" required></div><div class="form-group"><label>Ubicación</label><input type="text" id="appLocation"></div><div class="form-group"><label>Notas</label><textarea id="appNotes"></textarea></div><button type="submit">Guardar cita</button></form><div id="appointmentsList"></div></div></div>
+
+        <!-- Galería -->
+        <div id="gallery" class="section"><div class="card"><h3>📸 Subir imagen</h3><form id="imageForm"><div class="form-group"><label>Título</label><input type="text" id="imgTitle" required></div><div class="form-group"><label>Fecha</label><input type="date" id="imgDate" required></div><div class="form-group"><label>Descripción</label><textarea id="imgDesc"></textarea></div><div class="form-group"><label>Imagen</label><input type="file" id="imgFile" accept="image/jpeg,image/png" required></div><button type="submit">Subir</button></form><div id="galleryGrid" class="gallery-grid"></div></div></div>
+
+        <!-- NUEVA PESTAÑA: VOCES (audios grabados) -->
+        <div id="voice" class="section"><div class="card"><h3>🎙️ Notas de voz grabadas</h3><p>Usa el botón rojo flotante para grabar un comando. Se transcribirá y podrá rellenar automáticamente los formularios.</p><div id="voiceNotesList"></div></div></div>
+
+        <!-- Datos y exportación -->
+        <div id="data" class="section"><div class="card"><h3>📁 Exportar / Reset</h3><button id="exportFeedingsBtn">🍼 Tomas</button><button id="exportDiapersBtn">🧷 Pañales</button><button id="exportSleepBtn">😴 Sueño</button><button id="exportHealthBtn">🌡️ Salud</button><button id="exportMedsBtn">💊 Medicamentos</button><button id="exportAppointmentsBtn">📅 Citas</button><button id="exportAllBtn" style="background:#ffb74d;">📥 Exportar todos</button><hr style="margin:20px 0"><button id="clearAllDataBtn" class="btn-danger">⚠️ Borrar todos los datos</button></div></div>
+    </div>
+</div>
+
+<!-- Botón flotante de micrófono -->
+<button class="mic-fab" id="micButton">🎤</button>
+
+<script>
+    // ---------- DATOS GLOBALES ----------
+    let babyData = {
+        feedings: [], diapers: [], sleep: [], temperatures: [], weights: [],
+        medications: [], appointments: [], images: [], voiceNotes: [], // <-- NUEVO: guardar audios
+        profile: { name: "Elian", birthDate: "2025-01-15" }
+    };
+
+    // Cargar datos
+    function loadData() {
+        const stored = localStorage.getItem("elian_baby_db");
+        if(stored) {
+            try {
+                const parsed = JSON.parse(stored);
+                babyData = { ...babyData, ...parsed };
+                if(!babyData.voiceNotes) babyData.voiceNotes = [];
+            } catch(e) { console.warn(e); }
+        }
+        if(!babyData.voiceNotes) babyData.voiceNotes = [];
+        updateAgeDisplay();
+    }
+    function saveData() { localStorage.setItem("elian_baby_db", JSON.stringify(babyData)); refreshCurrentView(); updateDashboard(); }
+    function genId() { return Date.now() + '-' + Math.random().toString(36).substr(2, 6); }
+    function formatDateTime(d) { return d ? new Date(d).toLocaleString() : ''; }
+    function formatDate(d) { return d ? new Date(d).toLocaleDateString() : ''; }
+    function updateAgeDisplay() {
+        const birth = new Date(babyData.profile.birthDate);
+        const now = new Date();
+        let months = (now.getFullYear() - birth.getFullYear()) * 12 + now.getMonth() - birth.getMonth();
+        if(now.getDate() < birth.getDate()) months--;
+        document.getElementById("babyAge").innerText = months + " meses";
+    }
+
+    let currentTab = "dashboard";
+    function refreshCurrentView() {
+        if(currentTab === "dashboard") renderDashboard();
+        else if(currentTab === "feedings") renderFeedings();
+        else if(currentTab === "diapers") renderDiapers();
+        else if(currentTab === "sleep") renderSleep();
+        else if(currentTab === "health") { renderTemperatures(); renderWeights(); }
+        else if(currentTab === "meds") renderMeds();
+        else if(currentTab === "appointments") renderAppointments();
+        else if(currentTab === "gallery") renderGallery();
+        else if(currentTab === "voice") renderVoiceNotes();
+    }
+
+    // Funciones de renderizado (simplificadas pero funcionales)
+    function renderFeedings() { const cont=document.getElementById("feedingsList"); if(!cont) return; cont.innerHTML=babyData.feedings.map(f=>`<div class="record-item"><div><strong>${formatDateTime(f.dateTime)}</strong><br>${f.type} | ${f.amount||''}<br>📝 ${f.notes||''}</div><div><button class="delete-feeding" data-id="${f.id}">Eliminar</button></div></div>`).join(''); attachDeleteEvent('feeding'); }
+    function renderDiapers() { const cont=document.getElementById("diapersList"); cont.innerHTML=babyData.diapers.map(d=>`<div class="record-item"><div><strong>${formatDateTime(d.dateTime)}</strong> - ${d.type}<br>${d.notes||''}</div><div><button class="delete-diaper" data-id="${d.id}">Eliminar</button></div></div>`).join(''); attachDeleteEvent('diaper'); }
+    function renderSleep() { const cont=document.getElementById("sleepList"); cont.innerHTML=babyData.sleep.map(s=>`<div class="record-item"><div><strong>Inicio: ${formatDateTime(s.start)}</strong><br>Fin: ${formatDateTime(s.end)}<br>${s.notes||''}</div><div><button class="delete-sleep" data-id="${s.id}">Eliminar</button></div></div>`).join(''); attachDeleteEvent('sleep'); }
+    function renderTemperatures() { const cont=document.getElementById("tempsList"); cont.innerHTML=babyData.temperatures.map(t=>`<div class="record-item"><div><strong>${formatDateTime(t.dateTime)}</strong> - ${t.value}°C (${t.location})<br>${t.notes||''}</div><div><button class="delete-temp" data-id="${t.id}">Eliminar</button></div></div>`).join(''); attachDeleteEvent('temp'); }
+    function renderWeights() { const cont=document.getElementById("weightsList"); cont.innerHTML=babyData.weights.map(w=>`<div class="record-item"><div><strong>${formatDate(w.date)}</strong> - ${w.value} kg<br>${w.notes||''}</div><div><button class="delete-weight" data-id="${w.id}">Eliminar</button></div></div>`).join(''); attachDeleteEvent('weight'); }
+    function renderMeds() { const cont=document.getElementById("medsList"); cont.innerHTML=babyData.medications.map(m=>`<div class="record-item"><div><strong>${m.name}</strong> ${m.dose} | ${formatDateTime(m.dateTime)}<br>Admin: ${m.administered?'Sí':'No'}<br>${m.notes||''}</div><div><button class="delete-med" data-id="${m.id}">Eliminar</button></div></div>`).join(''); attachDeleteEvent('med'); }
+    function renderAppointments() { const cont=document.getElementById("appointmentsList"); cont.innerHTML=babyData.appointments.map(a=>`<div class="record-item"><div><strong>${formatDateTime(a.dateTime)}</strong> - ${a.specialty} con ${a.doctor}<br>${a.notes||''}</div><div><button class="delete-app" data-id="${a.id}">Eliminar</button></div></div>`).join(''); attachDeleteEvent('app'); }
+    function renderGallery() { const grid=document.getElementById("galleryGrid"); grid.innerHTML=babyData.images.map(img=>`<div class="gallery-card"><img src="${img.dataURL}"><div class="info"><strong>${img.name}</strong><br>${formatDate(img.date)}<br>${img.description||''}<br><button class="delete-img" data-id="${img.id}">Eliminar</button></div></div>`).join(''); document.querySelectorAll('.delete-img').forEach(btn=>btn.addEventListener('click',(e)=>{ let id=btn.getAttribute('data-id'); babyData.images=babyData.images.filter(i=>i.id!=id); saveData(); renderGallery(); })); }
+    function renderVoiceNotes() { const cont=document.getElementById("voiceNotesList"); if(!cont) return; cont.innerHTML=babyData.voiceNotes.map(v=>`<div class="voice-note-item"><strong>${formatDateTime(v.timestamp)}</strong><br><em>Transcripción:</em> "${v.transcript}"<br><audio controls src="${v.audioURL}"></audio><br><button class="delete-voice" data-id="${v.id}">Eliminar nota</button></div>`).join(''); document.querySelectorAll('.delete-voice').forEach(btn=>btn.addEventListener('click',()=>{ let id=btn.getAttribute('data-id'); babyData.voiceNotes=babyData.voiceNotes.filter(v=>v.id!=id); saveData(); renderVoiceNotes(); })); }
+
+    function attachDeleteEvent(type) {
+        document.querySelectorAll(`.delete-${type}`).forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const id = btn.getAttribute('data-id');
+                if(type==='feeding') babyData.feedings = babyData.feedings.filter(i=>i.id!==id);
+                else if(type==='diaper') babyData.diapers = babyData.diapers.filter(i=>i.id!==id);
+                else if(type==='sleep') babyData.sleep = babyData.sleep.filter(i=>i.id!==id);
+                else if(type==='temp') babyData.temperatures = babyData.temperatures.filter(i=>i.id!==id);
+                else if(type==='weight') babyData.weights = babyData.weights.filter(i=>i.id!==id);
+                else if(type==='med') babyData.medications = babyData.medications.filter(i=>i.id!==id);
+                else if(type==='app') babyData.appointments = babyData.appointments.filter(i=>i.id!==id);
+                saveData();
+            });
+        });
+    }
+
+    function updateDashboard() {
+        let allActs = [];
+        babyData.feedings.forEach(f=>allActs.push({date:f.dateTime, desc:`🍼 Toma ${f.type}`}));
+        babyData.diapers.forEach(d=>allActs.push({date:d.dateTime, desc:`🧷 Pañal ${d.type}`}));
+        allActs.sort((a,b)=>new Date(b.date)-new Date(a.date));
+        document.getElementById("recent-activities").innerHTML = allActs.slice(0,5).map(a=>`<div>📌 ${formatDateTime(a.date)} - ${a.desc}</div>`).join('') || "Sin actividades";
+        let upcoming = [...babyData.appointments].sort((a,b)=>new Date(a.dateTime)-new Date(b.dateTime))[0];
+        document.getElementById("dashboard-summary").innerHTML = `<p>🩺 Próxima cita: ${upcoming ? formatDateTime(upcoming.dateTime)+' - '+upcoming.specialty : 'Ninguna'}</p><p>⚖️ Último peso: ${babyData.weights.length ? babyData.weights.sort((a,b)=>new Date(b.date)-new Date(a.date))[0].value+' kg' : 'Sin registro'}</p>`;
+    }
+    function renderDashboard() { updateDashboard(); }
+
+    // ---------- GRABACIÓN DE AUDIO + RECONOCIMIENTO DE VOZ ----------
+    let mediaRecorder;
+    let audioChunks = [];
+    let isRecording = false;
+    let recognition;
+    let currentTranscript = "";
+
+    const micBtn = document.getElementById("micButton");
+
+    // Inicializar reconocimiento de voz (Web Speech API)
+    function initRecognition() {
+        if (!('webkitSpeechRecognition' in window)) {
+            alert("Tu navegador no soporta reconocimiento de voz. Usa Chrome, Edge o Brave.");
+            return null;
+        }
+        const SpeechRecognition = window.webkitSpeechRecognition;
+        const recog = new SpeechRecognition();
+        recog.continuous = true;
+        recog.interimResults = true;
+        recog.lang = 'es-ES';
+        recog.onresult = (event) => {
+            let interim = "";
+            for(let i = event.resultIndex; i < event.results.length; i++) {
+                if(event.results[i].isFinal) currentTranscript += event.results[i][0].transcript + " ";
+                else interim += event.results[i][0].transcript;
+            }
+            // Opcional: mostrar en consola
+        };
+        recog.onerror = (e) => { console.error("Error reconocimiento:", e); stopRecording(); };
+        return recog;
+    }
+
+    async function startRecording() {
+        if(isRecording) return;
+        audioChunks = [];
+        currentTranscript = "";
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            mediaRecorder = new MediaRecorder(stream);
+            mediaRecorder.ondataavailable = (e) => { if(e.data.size > 0) audioChunks.push(e.data); };
+            mediaRecorder.onstop = async () => {
+                const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                const audioURL = URL.createObjectURL(audioBlob);
+                // Guardar nota de voz con transcripción
+                if(currentTranscript.trim()) {
+                    const voiceNote = {
+                        id: genId(),
+                        timestamp: new Date().toISOString(),
+                        transcript: currentTranscript.trim(),
+                        audioURL: audioURL,
+                        rawBlob: audioBlob // no se guarda en JSON, solo URL; pero URL se pierde al recargar, necesitamos convertir a base64 para persistencia
+                    };
+                    // Convertir blob a base64 para guardar en localStorage
+                    const reader = new FileReader();
+                    reader.onloadend = () => {
+                        voiceNote.audioBase64 = reader.result;
+                        delete voiceNote.audioURL;
+                        delete voiceNote.rawBlob;
+                        babyData.voiceNotes.push(voiceNote);
+                        saveData();
+                        renderVoiceNotes();
+                        // Procesar la transcripción para llenar formularios
+                        processVoiceCommand(currentTranscript.trim());
+                    };
+                    reader.readAsDataURL(audioBlob);
+                } else {
+                    alert("No se detectó ninguna frase. Intenta de nuevo.");
+                }
+                stream.getTracks().forEach(track => track.stop());
+                micBtn.classList.remove("recording");
+                isRecording = false;
+            };
+            mediaRecorder.start(1000);
+            isRecording = true;
+            micBtn.classList.add("recording");
+            // Iniciar reconocimiento de voz paralelo
+            if(recognition) recognition.stop();
+            recognition = initRecognition();
+            if(recognition) recognition.start();
+        } catch(err) { alert("Error al acceder al micrófono: "+err.message); }
+    }
+
+    function stopRecording() {
+        if(mediaRecorder && isRecording) {
+            if(recognition) recognition.stop();
+            mediaRecorder.stop();
+        }
+    }
+
+    micBtn.addEventListener("click", () => {
+        if(isRecording) stopRecording();
+        else startRecording();
+    });
+
+    // PROCESAR COMANDO DE VOZ PARA RELLENAR FORMULARIOS
+    function processVoiceCommand(text) {
+        text = text.toLowerCase();
+        let success = false;
+        // Detectar tipo de registro
+        if(text.includes("toma") || text.includes("leche") || text.includes("mamila") || text.includes("fórmula")) {
+            // Rellenar pestaña de tomas
+            document.querySelector(`.tab-btn[data-tab="feedings"]`).click();
+            let type = "leche_materna";
+            if(text.includes("fórmula")) type = "formula";
+            else if(text.includes("mixta")) type = "mixta";
+            document.getElementById("feedingType").value = type;
+            // Extraer cantidad (ej: "120 ml" o "90")
+            let amountMatch = text.match(/(\d+)\s*(ml|cc|mililitros|onzas)?/i);
+            if(amountMatch) document.getElementById("feedingAmount").value = amountMatch[0];
+            // Extraer hora (formato flexible)
+            let timeMatch = text.match(/(\d{1,2})[\s:]*(\d{2})?\s*(am|pm)?/i);
+            let now = new Date();
+            if(timeMatch) {
+                let hour = parseInt(timeMatch[1]);
+                let minute = timeMatch[2] ? parseInt(timeMatch[2]) : 0;
+                if(timeMatch[3] && timeMatch[3].toLowerCase() === 'pm' && hour < 12) hour+=12;
+                now.setHours(hour, minute, 0, 0);
+            }
+            document.getElementById("feedingDateTime").value = now.toISOString().slice(0,16);
+            alert("Comando de toma detectado. Revisa los campos y confirma con 'Guardar toma'.");
+            success = true;
+        }
+        else if(text.includes("pañal") || text.includes("pipí") || text.includes("popó")) {
+            document.querySelector(`.tab-btn[data-tab="diapers"]`).click();
+            let type = "pipi";
+            if(text.includes("popó") && text.includes("pipí")) type = "ambos";
+            else if(text.includes("popó")) type = "popo";
+            document.getElementById("diaperType").value = type;
+            let now = new Date();
+            document.getElementById("diaperDateTime").value = now.toISOString().slice(0,16);
+            alert("Comando de pañal listo. Verifica y guarda.");
+            success = true;
+        }
+        else if(text.includes("sueño") || text.includes("siesta") || text.includes("durmió")) {
+            document.querySelector(`.tab-btn[data-tab="sleep"]`).click();
+            let now = new Date();
+            if(text.includes("inicio") || text.includes("empezó")) {
+                document.getElementById("sleepStart").value = now.toISOString().slice(0,16);
+            } else if(text.includes("fin") || text.includes("terminó")) {
+                document.getElementById("sleepEnd").value = now.toISOString().slice(0,16);
+            } else {
+                // Asumir que es inicio si no se especifica
+                document.getElementById("sleepStart").value = now.toISOString().slice(0,16);
+            }
+            alert("Registro de sueño: completa la hora de inicio/fin y guarda.");
+            success = true;
+        }
+        else if(text.includes("temperatura") || text.includes("fiebre")) {
+            document.querySelector(`.tab-btn[data-tab="health"]`).click();
+            let tempMatch = text.match(/(\d+[,.]?\d*)\s*(grados|°c|°f)?/i);
+            if(tempMatch) {
+                let temp = tempMatch[1].replace(',','.');
+                document.getElementById("tempValue").value = temp;
+            }
+            document.getElementById("tempDateTime").value = new Date().toISOString().slice(0,16);
+            alert("Temperatura: revisa el valor y guarda.");
+            success = true;
+        }
+        else if(text.includes("peso") || text.includes("kilogramos") || text.includes("kg")) {
+            document.querySelector(`.tab-btn[data-tab="health"]`).click();
+            let weightMatch = text.match(/(\d+[,.]?\d*)\s*(kg|kilos?)/i);
+            if(weightMatch) document.getElementById("weightValue").value = weightMatch[1].replace(',','.');
+            document.getElementById("weightDate").value = new Date().toISOString().slice(0,10);
+            alert("Peso: confirma el valor y guarda.");
+            success = true;
+        }
+        else if(text.includes("medicamento") || text.includes("jarabe") || text.includes("vacuna")) {
+            document.querySelector(`.tab-btn[data-tab="meds"]`).click();
+            alert("Por favor, completa manualmente el nombre y dosis del medicamento.");
+            success = true;
+        }
+        else if(text.includes("cita") || text.includes("médico") || text.includes("pediatra")) {
+            document.querySelector(`.tab-btn[data-tab="appointments"]`).click();
+            alert("Usa el formulario de citas para registrar los datos.");
+            success = true;
+        }
+        if(!success) alert("No entendí el comando. Puedes decir: 'registrar toma de leche a las 3pm 120 ml' o 'pañal pipí ahora' o 'temperatura 36.5'.");
+    }
+
+    // -------- FORMULARIOS (igual que antes) ----------
+    document.getElementById("feedingForm")?.addEventListener("submit", (e) => { e.preventDefault(); babyData.feedings.push({ id:genId(), type:document.getElementById("feedingType").value, dateTime:document.getElementById("feedingDateTime").value, amount:document.getElementById("feedingAmount").value, notes:document.getElementById("feedingNotes").value }); saveData(); e.target.reset(); });
+    document.getElementById("diaperForm")?.addEventListener("submit", (e) => { e.preventDefault(); babyData.diapers.push({ id:genId(), type:document.getElementById("diaperType").value, dateTime:document.getElementById("diaperDateTime").value, notes:document.getElementById("diaperNotes").value }); saveData(); e.target.reset(); });
+    document.getElementById("sleepForm")?.addEventListener("submit", (e) => { e.preventDefault(); let start = document.getElementById("sleepStart").value, end = document.getElementById("sleepEnd").value; babyData.sleep.push({ id:genId(), start, end, notes:document.getElementById("sleepNotes").value }); saveData(); e.target.reset(); });
+    document.getElementById("tempForm")?.addEventListener("submit", (e) => { e.preventDefault(); babyData.temperatures.push({ id:genId(), dateTime:document.getElementById("tempDateTime").value, value:document.getElementById("tempValue").value, location:document.getElementById("tempLocation").value, notes:document.getElementById("tempNotes").value }); saveData(); e.target.reset(); });
+    document.getElementById("weightForm")?.addEventListener("submit", (e) => { e.preventDefault(); babyData.weights.push({ id:genId(), date:document.getElementById("weightDate").value, value:document.getElementById("weightValue").value, notes:document.getElementById("weightNotes").value }); saveData(); e.target.reset(); });
+    document.getElementById("medForm")?.addEventListener("submit", (e) => { e.preventDefault(); babyData.medications.push({ id:genId(), name:document.getElementById("medName").value, dose:document.getElementById("medDose").value, dateTime:document.getElementById("medDateTime").value, durationDays:document.getElementById("medDuration").value, administered:document.getElementById("medAdministered").checked, notes:document.getElementById("medNotes").value }); saveData(); e.target.reset(); });
+    document.getElementById("appointmentForm")?.addEventListener("submit", (e) => { e.preventDefault(); babyData.appointments.push({ id:genId(), dateTime:document.getElementById("appDateTime").value, specialty:document.getElementById("appSpecialty").value, doctor:document.getElementById("appDoctor").value, location:document.getElementById("appLocation").value, notes:document.getElementById("appNotes").value }); saveData(); e.target.reset(); });
+    document.getElementById("imageForm")?.addEventListener("submit", (e) => { e.preventDefault(); const file = document.getElementById("imgFile").files[0]; if(file){ const reader = new FileReader(); reader.onload = function(ev){ babyData.images.push({ id:genId(), name:document.getElementById("imgTitle").value, date:document.getElementById("imgDate").value, description:document.getElementById("imgDesc").value, dataURL:ev.target.result }); saveData(); renderGallery(); }; reader.readAsDataURL(file); } e.target.reset(); });
+
+    // Exportaciones CSV (resumidas)
+    function exportToCSV(data, filename) { if(!data.length) return alert("Sin datos"); const headers = Object.keys(data[0]).filter(k=>k!='id' && k!='dataURL' && k!='audioBase64'); const rows = data.map(row => headers.map(h => JSON.stringify(row[h] || "")).join(",")); const csv = [headers.join(","), ...rows].join("\n"); const blob = new Blob([csv], {type:"text/csv"}); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = filename+".csv"; a.click(); }
+    document.getElementById("exportFeedingsBtn")?.addEventListener("click",()=>exportToCSV(babyData.feedings,"elian_tomas"));
+    document.getElementById("exportDiapersBtn")?.addEventListener("click",()=>exportToCSV(babyData.diapers,"elian_panales"));
+    document.getElementById("exportSleepBtn")?.addEventListener("click",()=>exportToCSV(babyData.sleep,"elian_sueno"));
+    document.getElementById("exportHealthBtn")?.addEventListener("click",()=>exportToCSV([...babyData.temperatures, ...babyData.weights],"elian_salud"));
+    document.getElementById("exportMedsBtn")?.addEventListener("click",()=>exportToCSV(babyData.medications,"elian_medicamentos"));
+    document.getElementById("exportAppointmentsBtn")?.addEventListener("click",()=>exportToCSV(babyData.appointments,"elian_citas"));
+    document.getElementById("exportAllBtn")?.addEventListener("click",()=>{ exportToCSV(babyData.feedings,"all_feedings"); exportToCSV(babyData.diapers,"all_diapers"); alert("Exportación masiva iniciada (varios archivos)"); });
+    document.getElementById("clearAllDataBtn")?.addEventListener("click",()=>{ if(confirm("⚠️ Borrar TODOS los registros?")){ localStorage.removeItem("elian_baby_db"); location.reload(); } });
+
+    // Navegación pestañas
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click",()=>{
+            document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));
+            btn.classList.add("active");
+            document.querySelectorAll(".section").forEach(sec=>sec.classList.remove("active-section"));
+            document.getElementById(btn.getAttribute("data-tab")).classList.add("active-section");
+            currentTab = btn.getAttribute("data-tab");
+            refreshCurrentView();
+        });
+    });
+
+    loadData();
+    refreshCurrentView();
+</script>
+</body>
+</html>
